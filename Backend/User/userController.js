@@ -1,29 +1,30 @@
+import pool from "../db/db.js";
 
 
 
 
 export const userLogin=async (req,res)=>{
     console.log("in")
-const { phoneNumber } = req.body;
-
+const { phoneNumber,name } = req.body;
+console.log(phoneNumber,name)
   try {
     // Check if user exists
-    const userResult = await pool.query(
-      "SELECT * FROM users WHERE phone_number = $1",
-      [phoneNumber]
-    );
+   const userResult = await pool.query(
+  "SELECT * FROM users WHERE phone_number = $1",
+  [phoneNumber]
+);
 
-    let user;
-    if (userResult.rows.length === 0) {
-      // Create new user if not exists
-      const insertResult = await pool.query(
-        "INSERT INTO users (phone_number, name) VALUES ($1, $2) RETURNING *",
-        [phoneNumber || null]
-      );
-      user = insertResult.rows[0];
-    } else {
-      user = userResult.rows[0];
-    }
+let user;
+
+if (userResult.rows.length === 0) {
+  const insertResult = await pool.query(
+    "INSERT INTO users (phone_number, name) VALUES ($1, $2) RETURNING *",
+    [phoneNumber || null, name || null]
+  );
+  user = insertResult.rows[0];
+} else {
+  user = userResult.rows[0];
+}
 
     // Generate JWT token
     const token = jwt.sign(
@@ -36,7 +37,7 @@ const { phoneNumber } = req.body;
     res.json({ token, user: { id: user.id, phone_number: user.phone_number, name: user.name } });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ message: error.message});
   }
 };
 
